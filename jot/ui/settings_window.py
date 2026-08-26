@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Callable, Optional
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -19,14 +21,16 @@ from PyQt6.QtWidgets import (
 
 from jot.core.gemini_client import GeminiClient, KeyCheck
 from jot.core.settings import HotkeyChoice, SettingsStore
+from jot import __version__
 
 
 class SettingsWindow(QWidget):
     settings_changed = pyqtSignal()
 
-    def __init__(self, store: SettingsStore, parent=None) -> None:
+    def __init__(self, store: SettingsStore, on_check_updates: Optional[Callable[[], None]] = None, parent=None) -> None:
         super().__init__(parent)
         self._store = store
+        self._on_check_updates = on_check_updates
         self.setWindowTitle("Jot Settings")
         self.setMinimumWidth(480)
         self._build()
@@ -59,6 +63,10 @@ class SettingsWindow(QWidget):
         self._sounds = QCheckBox("Play sounds")
         self._sounds.setChecked(self._store.get().sounds_enabled)
         form.addRow(self._sounds)
+
+        self._auto_update = QCheckBox("Automatically check for updates")
+        self._auto_update.setChecked(self._store.get().auto_check_updates)
+        form.addRow(self._auto_update)
 
         save_btn = QPushButton("Save")
         save_btn.clicked.connect(self._save_general)
@@ -105,6 +113,7 @@ class SettingsWindow(QWidget):
         about_layout = QVBoxLayout(about)
         about_layout.addWidget(QLabel(
             "<h2>Jot</h2>"
+            f"<p>Version {__version__}</p>"
             "<p>Gemini 3.5 Transcribe demo for Windows and Linux.</p>"
             "<p>Hold your dictation key, speak, release — polished text lands at your cursor.</p>"
             "<p>Ported from "
@@ -113,6 +122,9 @@ class SettingsWindow(QWidget):
             "<p>Your voice goes directly to the Gemini API with your key. "
             "No middleman server.</p>"
         ))
+        check_btn = QPushButton("Check for updates…")
+        check_btn.clicked.connect(self._check_updates)
+        about_layout.addWidget(check_btn)
         about_layout.addStretch()
         tabs.addTab(about, "About")
 
@@ -126,6 +138,7 @@ class SettingsWindow(QWidget):
             hotkey=hotkey_choices[self._hotkey.currentIndex()],
             show_idle_indicator=self._idle_dot.isChecked(),
             sounds_enabled=self._sounds.isChecked(),
+            auto_check_updates=self._auto_update.isChecked(),
         )
         self.settings_changed.emit()
         QMessageBox.information(self, "Saved", "Settings saved.")
@@ -148,6 +161,10 @@ class SettingsWindow(QWidget):
         )
         self.settings_changed.emit()
         QMessageBox.information(self, "Saved", "Advanced settings saved.")
+
+    def _check_updates(self) -> None:
+        if self._on_check_updates:
+            self._on_check_updates()
 
     async def validate_api_key(self, key: str) -> KeyCheck:
         cfg = self._store.get().gemini_config()

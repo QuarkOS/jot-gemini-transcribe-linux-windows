@@ -86,6 +86,20 @@ First launch walks you through:
 
 **Cost:** you pay Google for what you dictate at [Gemini API pricing](https://ai.google.dev/pricing). Jot itself is free.
 
+## Updates
+
+Like the macOS app's Sparkle integration, Jot checks for new versions automatically (once per day on launch). You can also use **Check for Updates…** in the tray menu or Settings → About.
+
+When an update is available:
+
+1. A dialog shows the new version and release notes
+2. **Update now** runs `pip install --upgrade` from GitHub (requires `git` on your PATH)
+3. **Restart now** relaunches Jot with the new version
+
+Toggle automatic checks in Settings → General. Skip a version with **Skip this version** in the update dialog.
+
+Updates are published as [GitHub Releases](https://github.com/QuarkOS/jot-gemini-transcribe-linux-windows/releases) with version tags (e.g. `v0.1.0`).
+
 ## How it works
 
 ```
@@ -184,7 +198,7 @@ tests/              pytest unit tests
 | Default hotkey | `fn` | Right Ctrl |
 | Text insertion | AX API → paste → clipboard | Paste → clipboard fallback |
 | Audio format | CAF (crash-safe) | WAV |
-| Auto-update | Sparkle | Manual |
+| Auto-update | Sparkle (signed appcast) | GitHub Releases + pip (Settings or tray) |
 | Permissions | Mic + Accessibility TCC | OS defaults |
 
 ## License

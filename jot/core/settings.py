@@ -33,6 +33,9 @@ class Settings:
     double_tap_lock: bool = False
     show_idle_indicator: bool = True
     sounds_enabled: bool = True
+    auto_check_updates: bool = True
+    skipped_update_version: str = ""
+    last_update_check: float = 0.0
     endpoint_override: str = ""
     transcribe_model_override: str = ""
     cleanup_model_override: str = ""
