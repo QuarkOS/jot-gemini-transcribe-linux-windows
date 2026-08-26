@@ -42,7 +42,8 @@ The key is rebindable in Settings → General (Right Ctrl, Right Alt, Scroll Loc
 
 ```bash
 # System dependencies (Debian/Ubuntu)
-sudo apt install python3-pip python3-venv python3-dev portaudio19-dev libxcb-cursor0 libegl1
+sudo apt install python3-pip python3-venv python3-dev portaudio19-dev \
+  libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xinerama0 libxcb-xinput0 libegl1
 
 git clone https://github.com/QuarkOS/jot-gemini-transcribe-linux-windows.git
 cd jot-gemini-transcribe-linux-windows
@@ -54,7 +55,9 @@ pip install -e ".[dev]"
 python -m jot
 ```
 
-`python3-dev` is required on Linux so `pynput` can build its `evdev` dependency. `libegl1` and `libxcb-cursor0` are required for PyQt6 to start.
+`python3-dev` is required on Linux so `pynput` can build its `evdev` dependency. The `libxcb-*` packages and `libegl1` are required for PyQt6 to start.
+
+On XFCE, right-click on the tray icon may open the panel menu instead of Jot's — **left-click** the tray icon to open Settings and History.
 
 On Linux, you may need to grant your session permission to capture global keyboard events. If hotkeys do not work under Wayland, try an X11 session or a compositor that supports global shortcuts.
 
@@ -116,12 +119,47 @@ python -m jot             # run the app (needs a desktop session on Linux)
 | --- | --- |
 | `pip install -e ".[dev]"` | Works after apt deps above |
 | `pytest` | 13/13 pass |
-| App startup (tray + hotkey listener + onboarding) | Works |
-| FLAC encode pipeline | Works |
-| Gemini API reachability (invalid-key probe) | Works |
-| Microphone capture | Not tested here (no input devices in this environment) |
-| End-to-end dictation + paste | Not tested here (needs desktop, mic, and API key) |
-| Windows install | Not tested here |
+| App launch on XFCE (DISPLAY=:1) | Works after full libxcb deps |
+| Onboarding window | Works |
+| System tray icon + HUD idle dot | Works |
+| Tray menu (XFCE) | Left-click opens menu; right-click may hit panel |
+| Gemini transcription (real audio) | Works (`gemini-3.5-transcribe`) |
+| Hotkeys (Linux desktop) | Not fully verified interactively |
+
+### Verified on Windows (Aug 2026)
+
+Tested on **Windows 11, Python 3.12, PowerShell** — clone, install, and launch with no extra system dependencies.
+
+| Check | Result |
+| --- | --- |
+| `git clone` + `pip install -e ".[dev]"` | Works (all wheels, no build tools needed) |
+| `python -m jot` | Launches |
+| Onboarding + API key (Credential Locker) | Works |
+| Hold Right Ctrl → speak → release | Works — text inserted at cursor |
+| Hands-free (Right Ctrl + Space) | Works |
+| System tray + Settings / History | Works |
+| Gemini transcription | Works (`gemini-3.5-transcribe`) |
+
+<details>
+<summary>Example session (PowerShell)</summary>
+
+```powershell
+PS C:\Users\emili\Desktop> git clone https://github.com/QuarkOS/jot-gemini-transcribe-linux-windows.git
+Cloning into 'jot-gemini-transcribe-linux-windows'...
+Receiving objects: 100% (48/48), 34.83 KiB | 699.00 KiB/s, done.
+
+PS C:\Users\emili\Desktop> cd jot-gemini-transcribe-linux-windows
+PS C:\Users\emili\Desktop\jot-gemini-transcribe-linux-windows> python -m venv .venv
+PS C:\Users\emili\Desktop\jot-gemini-transcribe-linux-windows> .venv\Scripts\activate
+
+(.venv) PS ...> pip install -e ".[dev]"
+...
+Successfully installed PyQt6-6.11.0 ... jot-0.1.0 keyring-25.7.0 ... sounddevice-0.5.6 ...
+
+(.venv) PS ...> python -m jot
+```
+
+</details>
 
 ### Project layout
 

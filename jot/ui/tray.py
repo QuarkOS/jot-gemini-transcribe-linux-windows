@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor
+from PyQt6.QtGui import QIcon, QPixmap, QPainter, QColor, QCursor
 from PyQt6.QtWidgets import QMenu, QSystemTrayIcon
 
 
@@ -32,6 +32,15 @@ class TrayController(QSystemTrayIcon):
         self.setToolTip("Jot — Hold Right Ctrl to dictate")
         self._menu = QMenu()
         self.setContextMenu(self._menu)
+        # XFCE captures right-click on the panel; left-click opens the menu instead.
+        self.activated.connect(self._on_activated)
+
+    def _on_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.Context,
+        ):
+            self._menu.popup(QCursor.pos())
 
     def build_menu(self, actions: dict[str, Callable[[], None]]) -> None:
         self._menu.clear()
