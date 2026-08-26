@@ -44,8 +44,8 @@ The key is rebindable in Settings → General (Right Ctrl, Right Alt, Scroll Loc
 # System dependencies (Debian/Ubuntu)
 sudo apt install python3-pip python3-venv python3-dev portaudio19-dev libxcb-cursor0 libegl1
 
-git clone <this-repo>
-cd jot
+git clone https://github.com/QuarkOS/jot-gemini-transcribe-linux-windows.git
+cd jot-gemini-transcribe-linux-windows
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
@@ -61,8 +61,8 @@ On Linux, you may need to grant your session permission to capture global keyboa
 ### Windows
 
 ```powershell
-git clone <this-repo>
-cd jot
+git clone https://github.com/QuarkOS/jot-gemini-transcribe-linux-windows.git
+cd jot-gemini-transcribe-linux-windows
 python -m venv .venv
 .venv\Scripts\activate
 pip install -e ".[dev]"
