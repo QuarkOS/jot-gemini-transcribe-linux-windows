@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jot"
+version = "0.1.0"
+description = "Gemini 3.5 Transcribe demo. Hold a key. Speak. It types. Cross-platform dictation for Windows and Linux."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [{ name = "Ported from google-gemini/jot-gemini-transcribe-macOS" }]
+keywords = ["dictation", "transcription", "gemini", "speech-to-text"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+    "PyQt6>=6.6",
+    "httpx>=0.27",
+    "keyring>=25.0",
+    "numpy>=1.26",
+    "pynput>=1.7",
+    "sounddevice>=0.4",
+    "soundfile>=0.12",
+    "pyperclip>=1.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+jot = "jot.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["jot*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
