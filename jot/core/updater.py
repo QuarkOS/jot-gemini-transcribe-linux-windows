@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
+from enum import Enum
 from typing import Callable, Optional
 
 import httpx
@@ -21,12 +22,24 @@ GIT_INSTALL_URL = f"git+https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}.git"
 CHECK_INTERVAL_SECONDS = 24 * 3600
 
 
+class UpdateCheckStatus(Enum):
+    OK = "ok"
+    NO_RELEASES = "no_releases"
+    NETWORK_ERROR = "network_error"
+
+
 @dataclass(frozen=True)
 class ReleaseInfo:
     version: str
     tag: str
     url: str
     notes: str
+
+
+@dataclass(frozen=True)
+class UpdateCheckResult:
+    status: UpdateCheckStatus
+    release: Optional[ReleaseInfo] = None
 
 
 def parse_version(version: str) -> tuple[int, ...]:
@@ -45,30 +58,38 @@ def is_newer(latest: str, current: str) -> bool:
     return parse_version(latest) > parse_version(current)
 
 
-async def fetch_latest_release() -> Optional[ReleaseInfo]:
+def _release_from_payload(data: dict) -> Optional[ReleaseInfo]:
+    tag = (data.get("tag_name") or "").lstrip("v")
+    if not tag:
+        return None
+    return ReleaseInfo(
+        version=tag,
+        tag=data.get("tag_name") or f"v{tag}",
+        url=data.get("html_url") or f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}/releases/latest",
+        notes=(data.get("body") or "").strip(),
+    )
+
+
+async def fetch_latest_release() -> UpdateCheckResult:
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.get(
                 GITHUB_API,
                 headers={"Accept": "application/vnd.github+json"},
             )
+        if resp.status_code == 404:
+            return UpdateCheckResult(status=UpdateCheckStatus.NO_RELEASES)
         if resp.status_code != 200:
-            return None
-        data = resp.json()
-        tag = (data.get("tag_name") or "").lstrip("v")
-        if not tag:
-            return None
-        return ReleaseInfo(
-            version=tag,
-            tag=data.get("tag_name") or f"v{tag}",
-            url=data.get("html_url") or f"https://github.com/{GITHUB_OWNER}/{GITHUB_REPO}/releases/latest",
-            notes=(data.get("body") or "").strip(),
-        )
+            return UpdateCheckResult(status=UpdateCheckStatus.NETWORK_ERROR)
+        release = _release_from_payload(resp.json())
+        if not release:
+            return UpdateCheckResult(status=UpdateCheckStatus.NO_RELEASES)
+        return UpdateCheckResult(status=UpdateCheckStatus.OK, release=release)
     except httpx.HTTPError:
-        return None
+        return UpdateCheckResult(status=UpdateCheckStatus.NETWORK_ERROR)
 
 
-def fetch_latest_release_sync() -> Optional[ReleaseInfo]:
+def fetch_latest_release_sync() -> UpdateCheckResult:
     import asyncio
 
     return asyncio.run(fetch_latest_release())
@@ -138,9 +159,10 @@ class UpdateChecker:
         self.check_now(force=False)
 
     def _run_check(self, force: bool) -> None:
-        release = fetch_latest_release_sync()
+        result = fetch_latest_release_sync()
         self._set_last_check(time.time())
-        if not release:
+        release = result.release
+        if result.status != UpdateCheckStatus.OK or not release:
             return
         if not is_newer(release.version, self._current):
             return

@@ -14,7 +14,13 @@ from jot.core.coordinator import DictationCoordinator, HUDUpdate
 from jot.core.hotkey_engine import HotkeyEngine
 from jot.core.hotkey_processor import HotkeyProcessor
 from jot.core.settings import SettingsStore
-from jot.core.updater import ReleaseInfo, UpdateChecker, fetch_latest_release_sync, is_newer
+from jot.core.updater import (
+    ReleaseInfo,
+    UpdateChecker,
+    UpdateCheckStatus,
+    fetch_latest_release_sync,
+    is_newer,
+)
 from jot.ui.history_window import HistoryWindow
 from jot.ui.hud import PillHUD
 from jot.ui.onboarding import OnboardingWindow
@@ -32,7 +38,7 @@ class HUDBridge(QObject):
 
 class UpdateBridge(QObject):
     update_available = pyqtSignal(object)
-    check_finished = pyqtSignal(object)  # ReleaseInfo | None
+    check_finished = pyqtSignal(object)  # UpdateCheckResult
 
 
 class JotApp:
@@ -114,21 +120,22 @@ class JotApp:
 
     def _check_for_updates(self) -> None:
         def run():
-            release = fetch_latest_release_sync()
+            result = fetch_latest_release_sync()
             self._settings.update(last_update_check=time.time())
-            self._update_bridge.check_finished.emit(release)
+            self._update_bridge.check_finished.emit(result)
 
         threading.Thread(target=run, daemon=True, name="jot-manual-update-check").start()
 
     def _on_update_available(self, release: ReleaseInfo) -> None:
         show_update_dialog(release, on_skip_version=lambda v: self._settings.update(skipped_update_version=v))
 
-    def _on_manual_check_done(self, release: ReleaseInfo | None) -> None:
+    def _on_manual_check_done(self, result) -> None:
         parent = QApplication.activeWindow()
-        if not release:
+        if result.status == UpdateCheckStatus.NETWORK_ERROR:
             show_check_failed(parent)
             return
-        if is_newer(release.version, __version__):
+        release = result.release
+        if release and is_newer(release.version, __version__):
             show_update_dialog(release, on_skip_version=lambda v: self._settings.update(skipped_update_version=v))
         else:
             show_no_update(parent)
